@@ -1,0 +1,42 @@
+#!/bin/bash
+# setup_datacache.sh — DataCache VM (10.50.60.2) তে চালান
+
+# Redis ইনস্টল
+apt update && apt install -y redis-server
+
+# Redis কনফিগারেশন
+cat > /etc/redis/redis.conf << 'EOF'
+# Network
+bind 0.0.0.0
+port 6379
+protected-mode no
+
+# Memory
+maxmemory 2gb
+maxmemory-policy allkeys-lru
+
+# Persistence (TTS cache ও conversation এর জন্য)
+save 900 1
+save 300 10
+save 60 10000
+
+# Performance
+tcp-backlog 511
+timeout 0
+tcp-keepalive 300
+
+# Logging
+loglevel notice
+logfile /var/log/redis/redis-server.log
+
+# Security — Agent VM থেকে শুধু access
+requirepass your_redis_password_here
+EOF
+
+# Firewall — শুধু Agent VM থেকে access
+ufw allow from 10.50.60.3 to any port 6379
+
+systemctl restart redis-server
+systemctl enable redis-server
+
+echo "Redis ready at 10.50.60.2:6379"
